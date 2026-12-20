@@ -53,6 +53,25 @@ Các lệnh dưới gõ từ `hanni-server`:
 
 `open` cần công cụ mở trình duyệt (xdg-open, wslview hoặc open). Nếu không có, bấm URL script in ra.
 
+**Tìm pod lỗi bằng lệnh ngắn:**
+
+```bash
+bash infra/scripts/dang.sh pod
+bash infra/scripts/dang.sh logs
+bash infra/scripts/dang.sh logs-truoc
+bash infra/scripts/dang.sh events
+```
+
+Không truyền tên: pod/logs/logs-truoc chọn các pod API; events xem namespace hanni. Muốn chỉ một pod,
+thêm tên thật vào cuối, ví dụ `bash infra/scripts/dang.sh pod hanni-api-xxxxx-yyyyy` (thay bằng NAME đang thấy).
+pod kèm tên hiện describe: State/Last State/Reason/Events và ReplicaSet quản lý pod đó.
+logs-truoc chỉ đọc container đã restart, còn giữ pod; nếu chưa restart sẽ báo chưa có log lần trước.
+Events có thời hạn lưu; khi pod bị xóa cần đối chiếu Events còn lưu và log tập trung trong Loki nếu đã thu.
+
+`watch` chỉ là bảng HPA cập nhật trong terminal, dùng tùy chọn; Grafana đã có biểu đồ lịch sử HPA/CPU.
+`tim-code` tìm vị trí file/dòng, không giải thích hay sửa code tự động. Nó có 13 chủ đề soạn sẵn và hỗ trợ
+tìm từ khóa bất kỳ trong src/các cấu hình chính. Xem toàn bộ cách dùng và ví dụ bằng lệnh help.
+
 Địa chỉ:
 
 - Mở rộng: http://grafana.hanni.localhost:18080/d/hanni-scaling?from=now-15m&to=now&refresh=10s

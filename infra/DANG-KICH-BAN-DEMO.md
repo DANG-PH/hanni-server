@@ -2,6 +2,8 @@
 
 Thầy hỏi đọc/sửa code: [bảng tra theo câu hỏi](DANG-DOC-VA-SUA-CODE.md).
 Ví dụ `bash infra/scripts/dang.sh tim-code 503` in đúng file/dòng để mở.
+Thầy hỏi truy pod lỗi: dùng status → pod TÊN_POD → logs TÊN_POD → logs-truoc TÊN_POD → events TÊN_POD
+(mỗi lệnh có tiền tố `bash infra/scripts/dang.sh`; thay TÊN_POD bằng tên thật).
 
 **Chuẩn bị trước khi vào thi.** Mở terminal, chạy từng dòng rồi chờ start báo sẵn sàng:
 

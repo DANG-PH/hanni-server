@@ -17,23 +17,53 @@ help_text() {
 Thực hành phần Phạm Hải Đăng (SV1): API, Kubernetes, HPA, Grafana.
 Gọi bằng: bash infra/scripts/dang.sh <lệnh> (từ hanni-server).
 
+KHỞI CHẠY, GIAO DIỆN, TÀI KHOẢN
   doctor               Kiểm tra công cụ, Docker, RAM; không dựng lab
   start                Dựng lần đầu hoặc bật lại lab; chờ API và giám sát
-  status               Xem node, pod, HPA, tài nguyên, URL
+  giao-dien            Bật web học liệu và Swagger; lần đầu chuẩn bị frontend
+  open                 Mở 2 dashboard Grafana và trang nguồn đo Prometheus
+  tai-khoan            Xem tài khoản/mật khẩu CẢ web demo và Grafana
+  password             Chỉ xem tài khoản admin và mật khẩu Grafana
+  stop                 Dừng web demo và lab, GIỮ dữ liệu; không phải reset
+
+KIỂM TRA POD, TÌM LỖI
+  status               Xem node, pod (NAME/READY/STATUS/RESTARTS), HPA, CPU/RAM
+  pod [TÊN_POD]        Không tên: bảng pod API + lý do lỗi; có tên: describe chi tiết
+  logs [TÊN_POD]       Log hiện tại: mặc định các pod API, có tên pod ở đầu dòng
+  logs-truoc [TÊN_POD] Log container lần trước khi restart; mặc định các pod API
+  events [TÊN_POD]     Sự kiện Kubernetes theo thời gian; có tên thì lọc pod đó
   test                 Kiểm tra API, tài khoản giả, Grafana, Prometheus
+
+PHÁT TẢI, ĐỌC SỐ ĐO
   load [RPS] [GIÂY]    Tăng tải đọc tới RPS, giữ đỉnh GIÂY (mặc định 40, 60)
-  read                 Đọc nhanh số đo Prometheus và giải thích đơn vị
-  watch                Xem HPA cập nhật liên tục; Ctrl+C để thoát
+  read                 In số từ Prometheus: số bản, req/s, p95, lỗi, 503, CPU
+  watch                Tùy chọn: theo dõi bảng HPA trong terminal; Ctrl+C để thoát
+
+ĐỌC VÀ SỬA CODE
+  tim-code [TỪ KHÓA]   In file:dòng:nội dung để mở trong VS Code; KHÔNG sửa/chạy code
   apply                Áp dụng YAML đã sửa; khởi động lại API/worker/media
   rebuild              Build/nạp lại image khi sửa TypeScript; restart API/worker
-  password             In mật khẩu admin Grafana của lab
-  open                 Mở 2 dashboard và Prometheus trong trình duyệt
-  giao-dien            Bật web học liệu và Swagger; lần đầu chuẩn bị frontend
-  tai-khoan            Xem tài khoản/mật khẩu web demo và Grafana
-  tim-code [TỪ KHÓA]   Tìm file/dòng: 503, hpa, cache, metrics, pgbouncer…
-  logs                 Xem 80 dòng log API gần nhất
-  stop                 Dừng web demo và lab, giữ ổ dữ liệu
   help                 Hướng dẫn lệnh
+
+Ví dụ (thêm tiền tố bash infra/scripts/dang.sh trước mỗi lệnh):
+  start → giao-dien → tai-khoan → open
+  Cửa sổ 1: load 40 60        Cửa sổ 2: read (hoặc watch)
+  status → pod TÊN_POD → logs TÊN_POD → logs-truoc TÊN_POD → events TÊN_POD
+  tim-code 503 → sửa file → apply nếu YAML / rebuild nếu TypeScript → test
+
+tim-code có 13 chủ đề chuẩn bị sẵn:
+  503, hpa, cache, learn, pgbouncer, metrics, grafana, resources, worker,
+  idempotency, health, swagger, github.
+Nhập từ khóa bất kỳ như MockExamAttempt cũng tìm trong src và cấu hình chính.
+VS Code: Ctrl+P mở file, Ctrl+G tới dòng; Ctrl+Shift+F tìm toàn repo.
+
+load 40 60: 5 đoạn tăng tải × 30s + GIỮ ĐỈNH 60s = 3p30s; không phải tổng 60s.
+RPS là HTTP request/giây, không phải người dùng. Giới hạn: RPS 1–200, GIÂY 1–600.
+test kiểm tra chức năng; load kiểm p95 đọc <300ms, lỗi <0,5%, không bỏ lượt.
+read dùng cửa sổ 1 phút; dashboard SLO dùng 5 phút. Chưa có mẫu khác 0.
+Grafana xem được CPU/HPA theo thời gian; watch là cách đối chiếu tùy chọn.
+logs-truoc cần container đã restart trong pod còn tồn tại; pod đã xóa thì tra Events/Loki còn lưu.
+Ctrl+C ở watch chỉ dừng theo dõi; ở load dừng phát tải. stop giữ CSDL để bật lại.
 
 Không chạy KT3, failover, xóa dữ liệu hoặc đo video trong bộ lệnh này.
 Hướng dẫn từng bước: infra/DANG-THUC-HANH.md
@@ -157,6 +187,77 @@ status() {
   "$K" -n observability get pods
   "$K" -n hanni top pods || say 'Metrics Server chưa có số liệu; đợi khoảng một phút.'
   urls
+}
+
+check_pod_name() {
+  [[ "$1" =~ ^[a-z0-9][a-z0-9.-]*$ ]] || die 'Tên pod không hợp lệ. Chép tên ở cột NAME trong status.'
+}
+
+pod_info() {
+  local name=${1:-}
+  [[ -z "$name" ]] || check_pod_name "$name"
+  lab_ready
+  if [[ -n "$name" ]]; then
+    "$K" -n hanni describe pod "$name"
+  else
+    "$K" -n hanni get pods -l app=hanni-api -o wide
+    say 'Nguyên nhân container chờ hoặc lần dừng trước (trống nghĩa là chưa ghi nhận):'
+    "$K" -n hanni get pods -l app=hanni-api \
+      -o 'custom-columns=POD:.metadata.name,WAIT_REASON:.status.containerStatuses[*].state.waiting.reason,STOP_REASON:.status.containerStatuses[*].state.terminated.reason,LAST_REASON:.status.containerStatuses[*].lastState.terminated.reason'
+    say 'ReplicaSet giữ số pod mong muốn; để đọc chi tiết, gọi pod kèm tên ở cột NAME:'
+    "$K" -n hanni get rs -l app=hanni-api
+  fi
+}
+
+current_logs() {
+  local name=${1:-}
+  [[ -z "$name" ]] || check_pod_name "$name"
+  lab_ready
+  if [[ -n "$name" ]]; then
+    "$K" -n hanni logs "$name" --all-containers --prefix --tail=80
+  else
+    "$K" -n hanni logs -l app=hanni-api --all-containers --prefix --tail=80
+  fi
+}
+
+previous_logs() {
+  local names=${1:-} name statuses container restarts failed=0 found=0
+  [[ -z "$names" ]] || check_pod_name "$names"
+  lab_ready
+  if [[ -z "$names" ]]; then
+    names=$("$K" -n hanni get pods -l app=hanni-api -o jsonpath='{range .items[*]}{.metadata.name}{"\n"}{end}')
+  fi
+  for name in $names; do
+    statuses=$("$K" -n hanni get pod "$name" \
+      -o jsonpath='{range .status.containerStatuses[*]}{.name}{" "}{.restartCount}{"\n"}{end}')
+    while read -r container restarts; do
+      if [[ "${restarts:-0}" =~ ^[0-9]+$ ]] && ((restarts > 0)); then
+        found=1
+        say "Log trước: pod $name, container $container (restart $restarts lần)"
+        if ! "$K" -n hanni logs "$name" -c "$container" --previous --prefix --tail=80; then
+          failed=1
+          say 'Không lấy được log trước; xem lỗi phía trên. Log cũ có thể đã mất, kiểm tra Events/Loki.'
+        fi
+      fi
+    done <<< "$statuses"
+  done
+  if [[ "$found" == 0 ]]; then
+    say 'Các container được chọn chưa restart; chưa có log --previous. Dùng logs để xem lần chạy hiện tại.'
+  fi
+  return "$failed"
+}
+
+pod_events() {
+  local name=${1:-}
+  [[ -z "$name" ]] || check_pod_name "$name"
+  lab_ready
+  say 'Events chỉ được giữ tạm; bảng trống không chứng minh chưa từng có lỗi.'
+  if [[ -n "$name" ]]; then
+    "$K" -n hanni get events --field-selector "involvedObject.kind=Pod,involvedObject.name=$name" \
+      --sort-by=.metadata.creationTimestamp
+  else
+    "$K" -n hanni get events --sort-by=.metadata.creationTimestamp
+  fi
 }
 
 load() (
@@ -307,6 +408,10 @@ case "$command_name" in
   doctor) doctor ;;
   start) start_lab ;;
   status) status ;;
+  pod) [[ $# -le 1 ]] || die 'Cú pháp: pod [TÊN_POD]'; pod_info "${1:-}" ;;
+  logs) [[ $# -le 1 ]] || die 'Cú pháp: logs [TÊN_POD]'; current_logs "${1:-}" ;;
+  logs-truoc) [[ $# -le 1 ]] || die 'Cú pháp: logs-truoc [TÊN_POD]'; previous_logs "${1:-}" ;;
+  events) [[ $# -le 1 ]] || die 'Cú pháp: events [TÊN_POD]'; pod_events "${1:-}" ;;
   test) lab_ready; ensure_tokens; python3 "$PY" test "$INFRA/k6/tokens.json" ;;
   read) lab_ready; python3 "$PY" read ;;
   load) [[ $# -le 2 ]] || die 'Cú pháp: load [RPS] [GIÂY]'; load "$@" ;;
@@ -340,7 +445,6 @@ case "$command_name" in
     "$K" -n observability get secret grafana-admin -o jsonpath='{.data.password}' | base64 -d
     printf '\n'
     ;;
-  logs) lab_ready; "$K" -n hanni logs -l app=hanni-api --all-containers --prefix --tail=80 ;;
   stop)
     python3 "$INFRA/scripts/dang-web.py" stop "$UI_STATE"
     tools_ready

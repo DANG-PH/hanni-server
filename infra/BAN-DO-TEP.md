@@ -78,7 +78,7 @@ File tự sinh như token, kết quả tải, media/out và cache web không đ�
 
 | File | Tác dụng |
 | --- | --- |
-| `scripts/dang.sh` | Lệnh chính SV1: start/test/load/read/giao-dien/tai-khoan/tim-code/apply/rebuild/stop |
+| `scripts/dang.sh` | Lệnh SV1: start/test/load/read, web/tài khoản, tim-code, status/pod/logs/logs-truoc/events, apply/rebuild/stop; help có toàn bộ cú pháp |
 | `scripts/dang-helper.py` | Kiểm tra API, làm mới/lưu token, truy vấn số đo và tìm code |
 | `scripts/dang-web.py` | Khởi chạy và dừng đúng session web demo theo PID/starttime |
 | `scripts/kubectl` | Chạy kubectl trong node lab, không dùng kubeconfig cụm khác |
