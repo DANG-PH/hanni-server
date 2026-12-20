@@ -51,10 +51,45 @@ Ví dụ (thêm tiền tố bash infra/scripts/dang.sh trước mỗi lệnh):
   status → pod TÊN_POD → logs TÊN_POD → logs-truoc TÊN_POD → events TÊN_POD
   tim-code 503 → sửa file → apply nếu YAML / rebuild nếu TypeScript → test
 
-tim-code có 13 chủ đề chuẩn bị sẵn:
-  503, hpa, cache, learn, pgbouncer, metrics, grafana, resources, worker,
-  idempotency, health, swagger, github.
-Nhập từ khóa bất kỳ như MockExamAttempt cũng tìm trong src và cấu hình chính.
+TÊN_POD LẤY Ở ĐÂU?
+  Chạy: bash infra/scripts/dang.sh status (hoặc pod).
+  Trong bảng pod, chép nguyên tên ở cột NAME, ví dụ tên bắt đầu hanni-api-...
+  Thay TÊN_POD bằng tên vừa chép; không gõ nguyên chữ TÊN_POD hay dấu [ ].
+  Ví dụ MINH HỌA nếu NAME là hanni-api-abc12-xyz34:
+    bash infra/scripts/dang.sh pod hanni-api-abc12-xyz34
+    bash infra/scripts/dang.sh logs hanni-api-abc12-xyz34
+    bash infra/scripts/dang.sh logs-truoc hanni-api-abc12-xyz34
+    bash infra/scripts/dang.sh events hanni-api-abc12-xyz34
+  Tên ví dụ không cố định: pod tạo lại sẽ có tên khác, hãy lấy NAME hiện tại.
+  [TÊN_POD] nghĩa là có thể bỏ qua. Ví dụ chỉ gõ logs sẽ xem các pod API.
+
+EVENTS LÀ GÌ?
+  Là các sự kiện Kubernetes ghi về việc xếp pod lên node, tải image, khởi chạy,
+  kiểm tra sức khỏe và khởi động lại container. Khác logs là thông báo từ chương trình.
+  Chạy events: xem sự kiện trong namespace hanni; thêm tên: lọc riêng pod đó.
+  Đọc TYPE (Normal/Warning), REASON (lý do), OBJECT (đối tượng), MESSAGE (chi tiết).
+  Ví dụ: FailedScheduling = chưa xếp được pod (đọc MESSAGE để biết vì sao);
+  Unhealthy = probe thất bại; BackOff = đang lùi thời gian thử chạy lại.
+  Events chỉ lưu tạm; bảng trống không chứng minh chưa từng có lỗi.
+
+TỪ KHÓA CỦA TIM-CODE (gõ đúng từ bên trái, không gõ chữ TỪ KHÓA):
+  503          Điều kiện quá tải, code trả 503, Retry-After và ngưỡng cấu hình
+  hpa          Min/max số pod, ngưỡng CPU, requests/limits, probes
+  cache        Cache lộ trình 60 giây và cách TtlMemo giữ/tải lại dữ liệu
+  learn        Controller /learn/path và service xử lý lộ trình
+  pgbouncer    Pool ứng dụng, PgBouncer và các giới hạn kết nối CSDL
+  metrics      Code đo request/p95 và nơi Prometheus lấy số đo
+  grafana      Dashboard và công thức PromQL tính các ô/biểu đồ
+  resources    API danh sách/link học liệu và cấu hình Nginx phát tệp
+  worker       Tách API/worker, cron lease và xử lý outbox
+  idempotency  Nhận key, unique index và chống lưu hai lần nộp bài
+  health       Liveness/readiness và probe kiểm tra API/CSDL
+  swagger      Code và biến môi trường bật Swagger
+  github       Workflow: sự kiện kích hoạt, nhánh và các bước chạy
+  Ví dụ: bash infra/scripts/dang.sh tim-code 503
+  Không có từ khóa: in danh sách chủ đề. Có 13 chủ đề gợi ý, không phải mọi câu hỏi.
+  Từ khác như MockExamAttempt hay PATH_CONTENT_TTL_MS sẽ tìm theo chữ trong src
+  và cấu hình chính. Nó chỉ định vị code, không tự giải thích hay tự sửa.
 VS Code: Ctrl+P mở file, Ctrl+G tới dòng; Ctrl+Shift+F tìm toàn repo.
 
 load 40 60: 5 đoạn tăng tải × 30s + GIỮ ĐỈNH 60s = 3p30s; không phải tổng 60s.

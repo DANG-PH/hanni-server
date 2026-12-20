@@ -64,13 +64,20 @@ bash infra/scripts/dang.sh events
 
 Không truyền tên: pod/logs/logs-truoc chọn các pod API; events xem namespace hanni. Muốn chỉ một pod,
 thêm tên thật vào cuối, ví dụ `bash infra/scripts/dang.sh pod hanni-api-xxxxx-yyyyy` (thay bằng NAME đang thấy).
+TÊN_POD là chỗ điền: chép nguyên chuỗi ở cột NAME trong bảng pod của status, không gõ nguyên chữ TÊN_POD
+hay dấu ngoặc vuông. Pod được tạo lại có tên khác nên luôn lấy tên từ status hiện tại.
 pod kèm tên hiện describe: State/Last State/Reason/Events và ReplicaSet quản lý pod đó.
 logs-truoc chỉ đọc container đã restart, còn giữ pod; nếu chưa restart sẽ báo chưa có log lần trước.
 Events có thời hạn lưu; khi pod bị xóa cần đối chiếu Events còn lưu và log tập trung trong Loki nếu đã thu.
+Events là thông báo hoạt động của Kubernetes (xếp node, tải image, khởi chạy, probe lỗi), còn logs là thông báo
+do ứng dụng/container ghi ra. Đọc TYPE Normal/Warning, REASON, OBJECT và MESSAGE để biết chuyện gì xảy ra.
 
 `watch` chỉ là bảng HPA cập nhật trong terminal, dùng tùy chọn; Grafana đã có biểu đồ lịch sử HPA/CPU.
 `tim-code` tìm vị trí file/dòng, không giải thích hay sửa code tự động. Nó có 13 chủ đề soạn sẵn và hỗ trợ
 tìm từ khóa bất kỳ trong src/các cấu hình chính. Xem toàn bộ cách dùng và ví dụ bằng lệnh help.
+Help liệt kê ý nghĩa từng chủ đề: 503, hpa, cache, learn, pgbouncer, metrics, grafana, resources, worker,
+idempotency, health, swagger, github. Ví dụ `tim-code cache` tìm code cache; `tim-code MockExamAttempt`
+tìm theo chữ, không bị giới hạn chỉ 13 chủ đề này. TỪ KHÓA là chỗ để điền, không gõ nguyên chữ TỪ KHÓA.
 
 Địa chỉ:
 
