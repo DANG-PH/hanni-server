@@ -1,127 +1,118 @@
-# Kịch bản demo Phạm Hải Đăng — SV1 (khoảng 5–7 phút)
+# Kịch bản mang đi thi — Phạm Hải Đăng (SV1)
 
-Thầy hỏi đọc/sửa code: [bảng tra theo câu hỏi](DANG-DOC-VA-SUA-CODE.md).
-Ví dụ `bash infra/scripts/dang.sh tim-code 503` in đúng file/dòng để mở.
-Thầy hỏi truy pod lỗi: dùng status → pod TÊN_POD → logs TÊN_POD → logs-truoc TÊN_POD → events TÊN_POD
-(mỗi lệnh có tiền tố `bash infra/scripts/dang.sh`; thay TÊN_POD bằng tên thật).
+Phần chính khoảng **5–7 phút**; dựng lab trước khi tới lượt. Các nhánh hỏi thêm bên dưới chỉ làm khi thầy yêu cầu.
+Mọi lệnh chạy từ `hanni-server`. Mở hai terminal A/B ở cùng thư mục và VS Code; Ctrl+P mở file, Ctrl+G tới dòng.
 
-**Chuẩn bị trước khi vào thi.** Mở terminal, chạy từng dòng rồi chờ start báo sẵn sàng:
+**0. Chuẩn bị trước khi vào thi.** Terminal A, chạy từng dòng, đợi start báo sẵn sàng:
 
 ```bash
-cd /home/haidang/projects/HanNi/hanni-server
+cd /data/projects/HanNi/hanni-server
 bash infra/scripts/dang.sh start
-bash infra/scripts/dang.sh password
+bash infra/scripts/dang.sh giao-dien
+bash infra/scripts/dang.sh tai-khoan
 bash infra/scripts/dang.sh open
 ```
 
-Đăng nhập Grafana: username **admin**, password lấy từ lệnh password. Chọn **Last 15 minutes**, refresh **10s**.
-Mở sẵn VS Code ở thư mục hanni-server và một terminal thứ hai cũng ở thư mục này.
+Đăng nhập Grafana bằng **admin**, web bằng **loadtest-0001@example.test**; mật khẩu lấy từ tai-khoan.
+Grafana chọn **Last 15 minutes / refresh 10s**. Web: http://hanni.localhost:3000/hoc-lieu;
+Swagger: http://api.hanni.localhost:18080/api/docs. Lần đầu giao-dien cài thư viện nên chuẩn bị trước.
 
-Nếu cần trình bày thêm web và thử API trên Swagger, chạy `bash infra/scripts/dang.sh giao-dien`;
-xem tài khoản bằng `bash infra/scripts/dang.sh tai-khoan`. Web: http://hanni.localhost:3000/hoc-lieu;
-Swagger: http://api.hanni.localhost:18080/api/docs. Lần đầu chuẩn bị trước khi vào thi vì cần cài thư viện.
+**1. Giới thiệu phần việc và kiến trúc — 30 giây.**
 
-**1. Giới thiệu kiến trúc (30 giây).** Mở hình:
+Mở hình `/data/projects/HanNi/tai-lieu-RIPT1304/ho-so-nop/so-do-va-bang/kien-truc-dich.png`.
+Nói: “Em phụ trách kiến trúc, tính tài nguyên, lab, API và giám sát. Hệ thống có tầng biên, ứng dụng và dữ liệu.
+API kiểm quyền/cấp link, Nginx phát học liệu trực tiếp. Tiến độ giữ ở PostgreSQL; API có thể chạy nhiều bản.”
 
-`/home/haidang/projects/HanNi/tai-lieu-RIPT1304/ho-so-nop/so-do-va-bang/kien-truc-dich.png`
-
-Nói: “Em phụ trách kiến trúc, tính tài nguyên, lab, API và giám sát. Hệ thống chia ba tầng: biên, ứng dụng,
-dữ liệu. API và worker tách vai trò. API kiểm quyền và cấp link; trình duyệt tải học liệu trực tiếp từ Nginx.
-Tiến độ nằm ở PostgreSQL, nên có thể thêm bản API.”
-
-**2. Cho thấy hệ thống thực sự hoạt động (30 giây).** Chạy:
+**2. Chứng minh lab đang chạy — 30 giây.** Terminal A:
 
 ```bash
 bash infra/scripts/dang.sh test
 bash infra/scripts/dang.sh status
 ```
 
-Nhìn: các dòng **ĐẠT**; hai node **Ready**; pod API **READY 1/1**; HPA có min/max.
+Nhìn **ĐẠT**, hai node **Ready**, pod API **1/1**, cột **RESTARTS**, HPA min/max.
+Mở `infra/k8s/app/api.yaml`, tìm `minReplicas`, `maxReplicas`.
+Nói: “Lab có hai node trong Docker trên cùng một máy, dùng dữ liệu giả. API mặc định từ 2 tới 6 pod;
+mỗi pod API hiện có một container. Đây chưa phải phép thử chịu lỗi hai máy vật lý.”
 
-Nói: “Đây là lab k3s hai node trong Docker, dùng dữ liệu giả. Hai node cùng một máy vật lý nên chưa chứng minh
-chịu lỗi phần cứng thật. HPA được cấu hình từ 2 tới 6 bản API.”
-
-**3. Bắt đầu tải và mở Grafana (để tải chạy trong khi làm bước 4).** Terminal thứ hai:
+**3. Phát tải — cho chạy trong khi đọc code ở bước 4.** Terminal B:
 
 ```bash
+cd /data/projects/HanNi/hanni-server
 bash infra/scripts/dang.sh load 40 60
 ```
 
-Nhìn **Hanni: Mở rộng**:
-http://grafana.hanni.localhost:18080/d/hanni-scaling
+Mở **Hanni: Mở rộng**: http://grafana.hanni.localhost:18080/d/hanni-scaling.
+Nhìn **CPU từng bản API**, **Số bản API theo thời gian**, **Request chờ kết nối CSDL**.
+Nói: “Em tăng tới 40 HTTP request mỗi giây, giữ đỉnh 60 giây. Năm đoạn tăng tải, mỗi đoạn 30 giây,
+cộng giữ đỉnh nên tổng 3 phút 30 giây. Đây là tải tăng dần, chưa có warm-up riêng bị loại khỏi số đo.”
 
-Nói: “Kịch bản tăng dần tới 40 HTTP request mỗi giây, giữ đỉnh 60 giây. Mỗi lượt phát một GET đọc lộ trình
-hoặc tra từ. Em quan sát CPU, số bản API, hàng chờ CSDL và độ trễ.”
+**4. Chỉ cấu hình và code trong lúc tải chạy — 1–2 phút.** Terminal A:
 
-**4. Giải thích cấu hình và cải tiến trong lúc tải chạy (1–2 phút).** Trong VS Code, Ctrl+P để tìm file,
-Ctrl+G để tới dòng:
+```bash
+bash infra/scripts/dang.sh tim-code hpa
+bash infra/scripts/dang.sh tim-code cache
+bash infra/scripts/dang.sh tim-code 503
+```
 
-| Mở file | Nhìn chỗ nào | Nói với thầy |
-| --- | --- | --- |
-| `infra/k8s/app/api.yaml`, dòng 142 | minReplicas 2, maxReplicas 6; dòng 150 target 65 | “HPA tự điều chỉnh số bản theo CPU. 65% tính theo CPU request 250m, tức khoảng 162,5m mỗi pod trung bình.” |
-| `src/modules/learn/learn.service.ts`, dòng 18 | `PATH_CONTENT_TTL_MS = 60_000` | “Cache khung nội dung chung 60 giây để giảm đọc lặp CSDL; tiến độ riêng vẫn lấy riêng.” |
-| `src/infra/metrics/metrics.service.ts`, dòng 98–120 | overloaded và shed, trả 503 | “Quá tải theo hàng chờ hoặc event loop thì từ chối sớm lượt GET, kèm Retry-After 2 giây.” |
-| `infra/k8s/app/config.yaml`, dòng 32–34 | SHED_POOL_WAITING 8, SHED_LOOP_LAG_MS 250 | “Đây là ngưỡng cấu hình cho từng bản API; tránh để mọi lượt đọc cùng xếp hàng dài.” |
-| `infra/k8s/app/api.yaml`, dòng 74–88 | readinessProbe, livenessProbe | “Readiness quyết định nhận tải; liveness phát hiện cần restart. Chờ đủ lâu để không giết nhầm tiến trình đang bận.” |
+Kết quả có `file:dòng:nội dung`; mở đúng file trong VS Code:
 
-Các đường dẫn trên tính từ hanni-server. Chỉ đọc code trong bước này, chưa cần sửa.
+| Mở file, tìm | Nhìn / nói với thầy |
+| --- | --- |
+| `infra/k8s/app/api.yaml`: `averageUtilization`, `requests.cpu` | “HPA tăng theo CPU, không đếm request/s. 65% của request 250m là 162,5m CPU trung bình mỗi pod.” |
+| `src/modules/learn/learn.service.ts`: `PATH_CONTENT_TTL_MS`, `pathContent.get` | “Cache khung nội dung chung 60 giây để giảm truy vấn lặp; tiến độ cá nhân lấy riêng.” |
+| `src/infra/metrics/metrics.service.ts`: `overloaded`, `shed` | “Load shedding trả 503 sớm cho GET khi quá tải, tránh hàng chờ kéo dài.” |
+| `infra/k8s/app/config.yaml`: `SHED_POOL_WAITING`, `SHED_LOOP_LAG_MS` | “Ngưỡng mỗi bản là 8 request chờ pool hoặc event loop trễ 250ms. Retry-After 2 hướng dẫn thử lại; trình duyệt không tự retry chỉ vì header.” |
 
-**5. Quay lại biểu đồ, kết luận bằng số đang thấy (1 phút).**
-
-Nhìn **Hanni: Mở rộng**: CPU từng bản → Số bản API theo thời gian → Request chờ kết nối CSDL.
-Nhìn **Hanni: SLO và tín hiệu vàng**: Lưu lượng → Đọc p95 → Tỉ lệ lỗi → Lưu lượng theo mã trả về.
-
-http://grafana.hanni.localhost:18080/d/hanni-slo
-
-Nếu cần đối chiếu trong terminal:
+**5. Đọc kết quả đang chạy và kết phần chính — 1 phút.** Terminal A:
 
 ```bash
 bash infra/scripts/dang.sh read
 ```
 
-Nói theo số thực tế: “Ở mức tải hiện tại, p95 đọc là … ms, lỗi …%, API có … bản. Mục tiêu là p95 đọc
-dưới 300ms, lỗi dưới 0,5%. Em đọc đồng thời độ trễ và lỗi vì trả 503 nhanh có thể khiến p95 thấp.”
+Nhìn **Hanni: SLO và tín hiệu vàng**: http://grafana.hanni.localhost:18080/d/hanni-slo.
+Chỉ **Lưu lượng → Đọc p95 → Tỉ lệ lỗi → Lưu lượng theo mã trả về**; quay bảng Mở rộng chỉ số bản/CPU.
+Nói theo số thật: “Hiện khoảng … req/s, … bản API, HPA muốn … bản; p95 đọc … ms, lỗi …%.
+Mục tiêu p95 đọc dưới 300ms và lỗi dưới 0,5%. Em xem đồng thời độ trễ và lỗi vì 503 trả nhanh có thể làm p95 thấp.”
+Chỉ nói đã tăng bản nếu biểu đồ thể hiện; nếu chưa tăng, đọc CPU/trần HPA để giải thích theo dữ liệu.
+read dùng cửa sổ 1 phút, dashboard SLO dùng 5 phút; No data khác 0. Ghi p95 có thể trống vì lượt này chỉ đọc.
+Kết: “Số đo trước/sau đã lưu trong báo cáo là 157→190 req/s còn đạt, tăng khoảng 21%.
+Ba cải tiến là cache, từ chối quá tải và chỉnh probe; lượt demo này minh họa hành vi, số có thể khác lần đo chính thức.”
 
-Nếu số bản tăng: chỉ hai đường **HPA muốn / đang chạy**. Nếu không tăng: “Tải này chưa đủ làm CPU trung bình
-vượt ngưỡng trên máy hiện tại.” Không nói đã scale khi biểu đồ không thể hiện. Có thể thử load 80 60 nếu máy còn tài nguyên.
-Ghi p95 có thể No data vì buổi này chỉ phát tải đọc. No data khác 0.
+**Nếu thầy yêu cầu sửa — chỉ chọn đúng nhánh được hỏi.** Đợi lượt tải trước kết thúc rồi mới áp dụng:
 
-**6. Kết phần trình bày (20 giây).**
+| Yêu cầu | Mở/sửa | Lệnh chạy sau khi lưu | Nhìn / nói |
+| --- | --- | --- | --- |
+| Đổi số bản | `infra/k8s/app/api.yaml`: min 2→3, max 6→4 | `bash infra/scripts/dang.sh apply`, rồi `bash infra/scripts/dang.sh status` | HPA MINPODS 3/MAXPODS 4. “Số thực tế do HPA điều chỉnh; giảm tải có cửa sổ chờ 300s.” |
+| Đổi cache | `src/modules/learn/learn.service.ts`: `60_000`→`30_000` | `bash infra/scripts/dang.sh rebuild`, rồi `bash infra/scripts/dang.sh test` | “Hết hạn sớm hơn, nội dung mới được thấy sớm hơn; đổi lại có thể đọc CSDL thường hơn.” |
 
-Nói: “Theo số đo đã lưu trong báo cáo, mức cao nhất còn đạt tăng từ 157 lên 190 request/giây, khoảng 21%.
-Các cải tiến là cache nội dung chung, từ chối quá tải và chỉnh health probe. Lượt demo hôm nay dùng để quan sát
-hành vi; số trên máy này có thể khác lần đo chính thức.”
+Đổi lại giá trị gốc sau minh họa và apply/rebuild tương ứng. Sửa YAML dùng apply, sửa TypeScript dùng rebuild.
+Nếu hỏi probe: `tim-code health` → `src/health/health.controller.ts` và `infra/k8s/app/api.yaml`;
+nói “ready thử CSDL để quyết định nhận tải; live kiểm tiến trình; chờ đủ lâu để tránh restart nhầm khi bận”.
 
-**Nếu thầy yêu cầu sửa trực tiếp.** Mở `infra/k8s/app/api.yaml`, đổi minReplicas **2→3**, maxReplicas **6→4**,
-lưu rồi chạy khi lượt phát tải trước đã kết thúc:
+**Nếu thầy hỏi pod nào lỗi.** Chạy status, chép tên thật từ cột NAME, thay TÊN_POD dưới đây (không gõ nguyên chữ):
 
 ```bash
-bash infra/scripts/dang.sh apply
-bash infra/scripts/dang.sh status
+bash infra/scripts/dang.sh pod TEN_POD
+bash infra/scripts/dang.sh logs TEN_POD
+bash infra/scripts/dang.sh logs-truoc TEN_POD
+bash infra/scripts/dang.sh events TEN_POD
 ```
 
-Chỉ HPA có **MINPODS 3 / MAXPODS 4**. Nói: “Em đã đổi giới hạn; số thực tế vẫn do HPA điều chỉnh trong khoảng này.
-Việc giảm có cửa sổ chờ 300 giây.” apply có restart các dịch vụ để nạp cấu hình; đợi xong mới đo tiếp.
-Sau demo đổi lại 2/6 và chạy apply. Sửa TypeScript thì dùng **rebuild**, sau đó **test**; không chỉ apply.
+Nhìn **State/Last State/Reason/Events** và tên ReplicaSet; RESTARTS tăng thì xem logs-truoc.
+Nói: “ReplicaSet giữ đủ pod; kubelet restart container khi crash. Em truy tên pod, nguyên nhân và log.
+Events là sự kiện Kubernetes, logs là thông báo ứng dụng. Pod đã xóa thì cần Events/Loki còn lưu.”
+Không có tên vẫn chạy được để xem các pod API; events không tên xem namespace hanni. Chưa restart thì chưa có log trước.
 
-**Nếu thầy hỏi bảng tài nguyên.** Mở file:
+**Nếu thầy muốn thấy quá tải/503.** Sau lượt trước, chạy `bash infra/scripts/dang.sh load 200 120`.
+Nhìn SLO **p95/lỗi/mã 503**, Mở rộng **CPU/chạm trần HPA/pool waiting/event loop**; đối chiếu read.
+Nói: “503 là từ chối có kiểm soát; lỗi/độ trễ có thể vượt mục tiêu trước khi xuất hiện 503.” Không hứa máy nào cũng ra 503.
+Lượt này kéo dài 4p30s, chỉ chạy khi có thời gian; watch là tùy chọn vì Grafana đã có biểu đồ HPA.
 
-`/home/haidang/projects/HanNi/tai-lieu-RIPT1304/ho-so-nop/so-do-va-bang/bang-tai-nguyen-ip-quyen.xlsx`
+**Nếu hỏi tính tài nguyên.** Mở `/data/projects/HanNi/tai-lieu-RIPT1304/ho-so-nop/so-do-va-bang/bang-tai-nguyen-ip-quyen.xlsx`,
+tab **Tính tài nguyên**. Chỉ B6 (1.000 tài khoản), B15/B17 (tần suất), C57 (băng thông), C58:C62 (request).
+Nói: “Giả định 300 người cùng lúc, 270 người xem video; 2,528Mbps/người, cộng phần không video và dự phòng 30%
+ra khoảng 888Mbps. 56,25 req/s là tổng: API 7,5 + âm thanh 3,75 + đoạn video 45; không phải riêng API.”
 
-Tab **Tính tài nguyên**: B6 là tổng tài khoản; B15/B17 là tần suất API/âm thanh; C57 là băng thông lớp xem video;
-C58:C62 là các loại request. Nói: “1.000 tài khoản không phải 1.000 người cùng lúc. Nhóm giả định 300 người cùng
-lúc ở buổi xem video, 270 người xem. Băng thông một người 2,528Mbps; cộng các lượt không video và dự phòng 30%
-thành khoảng 888Mbps. Tổng 56,25 request/s gồm API 7,5, âm thanh 3,75 và đoạn video 45; không phải riêng API.”
-Nếu được yêu cầu đổi đầu vào, dùng bản sao hoặc hoàn tác sau khi minh họa; không sửa dữ liệu đo gốc.
-
-**Ba câu trả lời nhanh.**
-
-- **Vì sao pod và container?** Container chạy ứng dụng; pod gom các container cần đi cùng nhau để Kubernetes
-  xếp cùng node, dùng chung mạng/IP và có thể gắn cùng volume. API có một container/pod; PostgreSQL có hai:
-  CSDL + exporter. READY 2/2 là hai container sẵn sàng, không phải hai bản CSDL. HPA nhân bản pod API.
-- **Chống nộp trùng?** Cùng user và Idempotency-Key thì unique index trong CSDL ngăn tạo bài thứ hai;
-  retry phải dùng cùng key và cùng nội dung. Việc này bảo đảm tính đúng, không làm tải biến mất.
-- **PgBouncer sửa gì?** Gom và tái sử dụng kết nối CSDL; không tự làm truy vấn nặng trở nên nhẹ. Cache giảm
-  công việc lặp, shedding giảm hàng chờ, probe phù hợp tránh restart nhầm.
-
-**Hết buổi:** `bash infra/scripts/dang.sh stop` (giữ dữ liệu). Quên lệnh: `bash infra/scripts/dang.sh help`.
+**Hết buổi:** `bash infra/scripts/dang.sh stop` dừng web/lab, giữ dữ liệu. Quên lệnh: `bash infra/scripts/dang.sh help`.
+Đọc/sửa sâu hơn: [bảng tra theo câu hỏi](DANG-DOC-VA-SUA-CODE.md). tim-code chỉ tìm vị trí, không tự sửa hay giải thích.
