@@ -8,6 +8,11 @@ export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
     .default('development'),
+  // Cho phép lab mở tài liệu API mà vẫn giữ NODE_ENV=production khi đo tải.
+  SWAGGER_ENABLED: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
   PORT: z.coerce.number().int().positive().default(8000),
   API_PREFIX: z.string().default('/api'),
   APP_URL: z.string().url().default('http://localhost:8000'),
@@ -56,8 +61,8 @@ export const envSchema = z.object({
   // Redis — cả phòng máy chung 1 IP không bị chặn oan, chạy nhiều tiến trình vẫn đếm chung 1 chỗ.
   THROTTLE_SCOPE: z.enum(['ip', 'user']).default('ip'),
 
-  // `all`: 1 tiến trình làm cả API lẫn cron (VPS hiện tại). Chạy nhiều bản sao thì tách: nhiều `api` + đúng 1
-  // `worker`, nếu không cron chạy trùng theo số bản sao.
+  // `all`: 1 tiến trình làm cả API lẫn cron (VPS hiện tại). Chạy nhiều bản sao thì tách `api` và `worker`.
+  // Nhiều worker cần CRON_LEASE để cron không chạy trùng theo số bản sao.
   APP_ROLE: z.enum(['all', 'api', 'worker']).default('all'),
   // Bật GET /metrics (Prometheus) và nhật ký JSON từng request. Route này không mở ra ngoài ingress.
   METRICS_ENABLED: z

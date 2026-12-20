@@ -3,6 +3,13 @@
 Cụm Kubernetes 2 node chạy trong Docker để đo tải và thử mở rộng. Không dùng trên production: VPS vẫn chạy pm2.
 Toàn bộ dữ liệu là dữ liệu giả, không nạp bản dump production vào đây.
 
+Phạm Hải Đăng (SV1) thực hành API, HPA và Grafana: xem [DANG-THUC-HANH.md](DANG-THUC-HANH.md).
+Từ thư mục `hanni-server`, chạy `bash infra/scripts/dang.sh start`; các lệnh còn lại ở `bash infra/scripts/dang.sh help`.
+
+Thầy yêu cầu đọc/sửa code: [hướng dẫn tra và sửa](DANG-DOC-VA-SUA-CODE.md),
+[mục lục từng file infra](BAN-DO-TEP.md), [bản đồ src](../src/README.md), [GitHub Actions](../.github/README.md).
+Tìm ngay trong terminal: `bash infra/scripts/dang.sh tim-code 503` (hoặc hpa, cache, pgbouncer, metrics…).
+
 ## Cần có
 
 Chỉ cần Docker, Docker Compose v2, `make`, `bash`, `curl`, còn trống từ 3 GB RAM, 8 GB đĩa. Mọi thứ khác chạy trong

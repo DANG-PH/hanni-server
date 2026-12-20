@@ -4,6 +4,7 @@ metadata:
   name: hanni-env
 data:
   NODE_ENV: production
+  SWAGGER_ENABLED: "true"
   PORT: "8000"
   API_PREFIX: /api
   APP_URL: http://api.hanni.localhost:18080
@@ -24,7 +25,8 @@ data:
   CRON_LEASE: "true"
   # Việc phụ sau khi nộp bài do worker làm, nộp bài chỉ còn 1 giao dịch.
   OUTBOX_ENABLED: "true"
-  # 10 kết nối/bản API × tối đa 6 bản + 10 của worker = 70 khách tới PgBouncer, PgBouncer gom về 20 kết nối thật.
+  # Pool ghi: 10 kết nối/tiến trình × (6 API + 2 worker) = tối đa 80 khách tới PgBouncer.
+  # PgBouncer dùng lại pool 20 kết nối phía Postgres cho cặp user/database này; không mở sẵn đủ 20.
   DB_POOL_MAX: "10"
   # Ngưỡng cho mỗi bản. Đo trên lab: tổng 56 request chờ trên 6 bản là p95 đã vượt 480 ms, sau đó hệ thống sập dần.
   SHED_POOL_WAITING: "8"

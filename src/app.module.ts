@@ -121,7 +121,7 @@ import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
       validate: validateEnv,
     }),
     EventEmitterModule.forRoot(),
-    // API chạy nhiều bản: chỉ 1 worker chạy việc định kỳ, các bản API tắt để không làm trùng (6 @Cron không có khoá phân tán).
+    // API tắt scheduler; lab có 2 worker. CronLeaseService chọn 1 bản làm mỗi chu kỳ, outbox dùng khóa CSDL.
     ...(process.env.APP_ROLE === 'api' ? [] : [ScheduleModule.forRoot()]),
     // Phục vụ file audio phát âm: /media/audio/cmn-<hán tự>.mp3
     ServeStaticModule.forRoot({

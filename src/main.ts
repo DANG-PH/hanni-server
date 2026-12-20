@@ -57,7 +57,10 @@ async function bootstrap(): Promise<void> {
   );
   app.enableShutdownHooks();
 
-  if (config.get('NODE_ENV', { infer: true }) !== 'production') {
+  if (
+    config.get('NODE_ENV', { infer: true }) !== 'production' ||
+    config.get('SWAGGER_ENABLED', { infer: true })
+  ) {
     const doc = SwaggerModule.createDocument(
       app,
       new DocumentBuilder()

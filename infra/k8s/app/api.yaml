@@ -45,7 +45,7 @@ spec:
             - secretRef:
                 name: hanni-secrets
           env:
-            # Bản API không chạy việc định kỳ, việc đó dành cho 1 worker duy nhất.
+            # Bản API không chạy việc định kỳ; 2 worker dùng lease để mỗi chu kỳ chỉ 1 bản làm.
             - name: APP_ROLE
               value: api
             - name: OTEL_SERVICE_NAME

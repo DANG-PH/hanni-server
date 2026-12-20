@@ -1,6 +1,7 @@
 .git
 .github
 node_modules
+.cache
 dist
 coverage
 docs
