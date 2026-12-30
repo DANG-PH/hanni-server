@@ -5,6 +5,7 @@ import { EventEmitterModule } from '@nestjs/event-emitter';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { join } from 'node:path';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { validateEnv } from './config/env.validation';
@@ -43,6 +44,9 @@ import { ScanModule } from './modules/scan/scan.module';
 import { SrsModule } from './modules/srs/srs.module';
 import { UsersModule } from './modules/users/users.module';
 import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
+
+/** IP của chính máy chủ — xem `skipIf` của ThrottlerModule bên dưới. */
+const LOOPBACK_IPS = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 /**
  * MỤC LỤC SERVER — thấy 1 lời gọi API trên giao diện (DevTools → Network, hoặc chuỗi "/xxx/…" trong hanni-client)
@@ -134,6 +138,14 @@ import { VocabularyModule } from './modules/vocabulary/vocabulary.module';
             limit: Number(process.env.THROTTLE_LIMIT ?? 100),
           },
         ],
+        // Web Hanni (Next, cùng VPS) dựng trang công khai bằng cách gọi thẳng 127.0.0.1:8000 (`API_INTERNAL_URL`
+        // ở hanni-client): mọi lượt dựng trang chung 1 IP nên bot bò từ điển nhanh là ăn 429, trang trả 500 (đo
+        // 30/12/2026: 48 trang). Request từ ngoài luôn qua Nginx kèm X-Forwarded-For, `trust proxy` (main.ts) lấy
+        // IP thật nên không giả được thành 127.0.0.1.
+        skipIf: (context) =>
+          LOOPBACK_IPS.has(
+            context.switchToHttp().getRequest<Request>().ip ?? '',
+          ),
       }),
     }),
 

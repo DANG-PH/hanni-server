@@ -754,6 +754,9 @@ class có chú thích tiếng Việt từng cột thay vì 1 file `schema.prisma
   IP lấy đúng địa chỉ Nginx ghi cuối `X-Forwarded-For`, khách tự thêm IP giả phía trước không có tác dụng.
   Nhiều người chung 1 Wi-Fi (chung IP) vẫn chung 1 hạn mức — `.env` VPS đã nâng `THROTTLE_LIMIT` 100 → 300 (2026-10-19, user
   duyệt, trước buổi thuyết trình); header `X-RateLimit-Limit` cho biết giá trị đang chạy.
+  **Từ 31/12/2026 không giới hạn request từ chính máy chủ** (`skipIf` ở `app.module.ts`, IP 127.0.0.1/::1): web Hanni chạy
+  cùng VPS gọi thẳng `127.0.0.1:8000` khi dựng trang công khai — trước đó đi qua tên miền nên mọi lượt dựng trang chung 1 IP
+  của VPS, bot bò từ điển làm 48 trang trả 500 (30/12). Request từ ngoài luôn qua Nginx kèm X-Forwarded-For nên không giả được.
 - **Index quan trọng cho queue SRS**: `UserWordProgress (userId, dueAt)` và `(userId, hskLevel, dueAt)`.
 - **"Từ khó nhớ" (leech, thuật ngữ Anki) — `GET /study/leeches` (từ 2026-09-19)**: phát hiện qua
   research chủ động (rà lại code, không phải yêu cầu cụ thể của user) — field `UserWordProgress.
