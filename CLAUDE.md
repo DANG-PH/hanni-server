@@ -2,7 +2,7 @@
 
 API học tiếng Trung theo chuẩn **HSK 3.0** (9 cấp). Xem `README.md` cho tổng quan.
 
-## Báo cáo nội dung + yêu cầu xoá tài khoản (2026-11-14 — điều kiện lên CH Play, nhánh `bao-cao-noi-dung`)
+## Báo cáo nội dung + yêu cầu xoá tài khoản (2026-11-14 — điều kiện lên CH Play, đã gộp `main`)
 Module `src/modules/reports/`, bảng `ContentReport` (migration `1792740000000-ContentReport`, chỉ tạo bảng mới). Chưa có máy chủ email
 nên báo cáo lưu DB.
 - `POST /reports` [khách+], 10 lần/10 phút: `kind` = `ai` (nút "Báo cáo" dưới nội dung AI trên app mobile — chính sách "AI-Generated

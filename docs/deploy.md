@@ -90,16 +90,12 @@ Trạng thái chuyển đổi — **đã xong, đã verify end-to-end**:
       `hanni-api.dangpham.id.vn`, đã push và deploy thành công qua CI/CD.
 - [x] Verify: `curl https://hanni-api.dangpham.id.vn/api/health` → `{"status":"ok","db":"up","redis":"up"}`,
       TLS hợp lệ (`openssl s_client` → `Verify return code: 0 (ok)`).
-- [ ] Đổi `hanni-server/.env` trên VPS: `APP_URL=https://hanni-api.dangpham.id.vn` (đã sửa sẵn
-      trong `.env.production.local` local — copy lại dòng đó lên VPS; không bắt buộc, `APP_URL`
-      hiện chỉ dùng để validate, không ảnh hưởng runtime, nhưng nên khớp cho đúng).
-- [ ] `NEXT_PUBLIC_API_URL=https://hanni-api.dangpham.id.vn/api` — bạn tự cập nhật trên Vercel.
+- [x] `hanni-server/.env` trên VPS: `APP_URL=https://hanni-api.dangpham.id.vn` (sửa 27/10/2026).
+- [x] `NEXT_PUBLIC_API_URL=https://hanni-api.dangpham.id.vn/api` — từ 30/12/2026 web chạy trên chính VPS này (pm2
+      `hanni-client`), biến công khai ghi trong `hanni-client/.github/workflows/deploy.yml`; không còn Vercel.
 
 ## Việc cần làm tiếp theo (checklist)
 
-- [ ] **hanni-client trên Vercel**: dán nội dung `hanni-client/.env.production.local` (đã cập nhật
-      domain mới) vào Vercel Dashboard → Project → Settings → Environment Variables (môi trường
-      Production). Vercel **không** tự đọc file `.env.production.local` trong repo.
 - [ ] **Google Cloud Console**: thêm `https://hanni.dangpham.id.vn` vào "Authorized JavaScript
       origins" của OAuth client (giữ nguyên `http://localhost:3000` cho dev) — không liên quan tới
       việc đổi domain backend ở trên, vì đây là origin của **frontend**.
